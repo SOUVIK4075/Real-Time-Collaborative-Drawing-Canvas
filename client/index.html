@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collaborative Canvas | Real-time Drawing</title>
+  <meta name="description" content="Draw together in real-time with multiple users on a shared canvas">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div id="app">
+
+    <div id="join-modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h1>🎨 Collaborative Canvas</h1>
+          <p>Draw together in real-time</p>
+        </div>
+        <div class="modal-body">
+          <div class="input-group">
+            <label for="username-input">Your Name</label>
+            <input type="text" id="username-input" placeholder="Enter your name..." maxlength="20">
+          </div>
+          <div class="input-group">
+            <label for="room-input">Room ID</label>
+            <input type="text" id="room-input" placeholder="Enter room name or leave for default" maxlength="30">
+          </div>
+          <button id="join-btn" class="btn-primary">Join Canvas</button>
+          <button id="browse-rooms-btn" class="btn-secondary">📂 Browse Saved Rooms</button>
+        </div>
+
+
+        <div id="room-browser" class="room-browser hidden">
+          <div class="browser-header">
+            <span>📂 Saved Rooms</span>
+            <button id="close-browser-btn" class="close-btn">✕</button>
+          </div>
+          <div id="rooms-list" class="rooms-list">
+            <p class="loading">Loading rooms...</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+
+    <div id="canvas-container">
+      <canvas id="drawing-canvas"></canvas>
+      <canvas id="cursor-canvas"></canvas>
+    </div>
+
+
+    <div id="toolbar">
+      <div class="toolbar-section">
+        <span class="toolbar-label">Tools</span>
+        <div class="tool-group">
+          <button class="tool-btn active" data-tool="brush" title="Brush (B)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 19l7-7 3 3-7 7-3-3z" />
+              <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+              <path d="M2 2l7.586 7.586" />
+              <circle cx="11" cy="11" r="2" />
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="eraser" title="Eraser (E)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8l10-10c.8-.8 2-.8 2.8 0l6.4 6.4c.8.8.8 2 0 2.8L13 21" />
+              <path d="M6.5 17.5L17 7" />
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="line" title="Line (L)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="5" y1="19" x2="19" y2="5" />
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="rectangle" title="Rectangle (R)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="circle" title="Circle (C)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+          </button>
+          <button class="tool-btn" data-tool="text" title="Text (T)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="4 7 4 4 20 4 20 7" />
+              <line x1="9" y1="20" x2="15" y2="20" />
+              <line x1="12" y1="4" x2="12" y2="20" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar-section">
+        <span class="toolbar-label">Color</span>
+        <div class="color-picker-wrapper">
+          <input type="color" id="color-picker" value="#ffffff">
+          <div id="color-preview"></div>
+        </div>
+        <div class="color-presets">
+          <button class="color-preset" data-color="#ffffff" style="background: #ffffff"></button>
+          <button class="color-preset" data-color="#FF6B6B" style="background: #FF6B6B"></button>
+          <button class="color-preset" data-color="#4ECDC4" style="background: #4ECDC4"></button>
+          <button class="color-preset" data-color="#45B7D1" style="background: #45B7D1"></button>
+          <button class="color-preset" data-color="#96CEB4" style="background: #96CEB4"></button>
+          <button class="color-preset" data-color="#FFEAA7" style="background: #FFEAA7"></button>
+          <button class="color-preset" data-color="#DDA0DD" style="background: #DDA0DD"></button>
+          <button class="color-preset" data-color="#F8B500" style="background: #F8B500"></button>
+        </div>
+      </div>
+
+      <div class="toolbar-section">
+        <span class="toolbar-label">Size: <span id="size-value">5</span>px</span>
+        <input type="range" id="stroke-width" min="1" max="50" value="5">
+      </div>
+
+      <div class="toolbar-section">
+        <span class="toolbar-label">Actions</span>
+        <div class="tool-group">
+          <button class="tool-btn" id="undo-btn" title="Undo (Ctrl+Z)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 10h10a5 5 0 0 1 5 5v2" />
+              <polyline points="3 10 7 6 3 10 7 14" />
+            </svg>
+          </button>
+          <button class="tool-btn" id="redo-btn" title="Redo (Ctrl+Y)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 10H11a5 5 0 0 0-5 5v2" />
+              <polyline points="21 10 17 6 21 10 17 14" />
+            </svg>
+          </button>
+          <button class="tool-btn success" id="save-btn" title="Save Room (Ctrl+S)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+              <polyline points="17 21 17 13 7 13 7 21" />
+              <polyline points="7 3 7 8 15 8" />
+            </svg>
+          </button>
+          <button class="tool-btn danger" id="clear-btn" title="Clear Canvas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              <line x1="10" y1="11" x2="10" y2="17" />
+              <line x1="14" y1="11" x2="14" y2="17" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="users-panel">
+      <div class="panel-header">
+        <span class="panel-title">👥 Online</span>
+        <span id="user-count" class="user-count">0</span>
+      </div>
+      <div id="users-list"></div>
+    </div>
+
+
+    <div id="status-bar">
+      <div class="status-left">
+        <span id="connection-status" class="status-indicator disconnected">
+          <span class="status-dot"></span>
+          <span class="status-text">Disconnected</span>
+        </span>
+        <span id="room-info"></span>
+      </div>
+      <div class="status-right">
+        <span id="fps-counter">FPS: --</span>
+        <span id="latency-display">Latency: --ms</span>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="/socket.io/socket.io.js"></script>
+
+
+  <script src="canvas.js"></script>
+  <script src="websocket.js"></script>
+  <script src="main.js"></script>
+</body>
+
+</html>
